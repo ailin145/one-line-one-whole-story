@@ -23,15 +23,32 @@ STORY = (
 )
 
 
+import os
+import sys
+
+
+def write_entry(path: str, text: str) -> None:
+    """Write the entry and verify the file on disk matches it.
+
+    A silent write failure would leave the entry missing while the
+    program looked successful, so any failure is surfaced by the
+    caller instead of being swallowed.
+    """
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    with open(path, encoding="utf-8") as f:
+        if f.read() != text:
+            raise OSError(f"verify failed: {path} does not match entry")
+
+
 def main() -> None:
     print(STORY)
     try:
-        import os
-        os.makedirs("/output", exist_ok=True)
-        with open("/output/entry.txt", "w", encoding="utf-8") as f:
-            f.write(STORY)
-    except OSError:
-        pass
+        write_entry("/output/entry.txt", STORY)
+    except OSError as exc:
+        print(f"error: could not write /output/entry.txt: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
